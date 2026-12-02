@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: SecureDocs MVP API
-  version: 0.1.1
+  version: 0.1.2
   description: >-
     Contract for the local synthetic, owner-only text document API. The local
     bearer-token adapter is not production authentication. 100 KB means
@@ -181,7 +181,10 @@ components:
       name: id
       in: path
       required: true
-      description: Server-generated UUID. Malformed UUIDs return 400.
+      description: >-
+        Server-generated UUID. Valid uppercase and mixed-case hexadecimal UUIDs
+        are accepted and normalized to lowercase before document lookup.
+        Malformed UUIDs return 400. Response IDs use canonical lowercase.
       schema:
         type: string
         format: uuid

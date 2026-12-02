@@ -86,7 +86,7 @@ try {
   const boundary = await probe('A26','POST','/documents',alice,JSON.stringify({content:'é'.repeat(50000)}),{'content-type':'application/json'});
   await probe('A27','POST','/documents',alice,JSON.stringify({content:'é'.repeat(50000)+'a'}),{'content-type':'application/json'});
   await probe('A28','POST','/documents',undefined,'{bad',{'content-type':'text/plain'});
-  await probe('A29','GET',`/documents/${aid.toUpperCase()}`,alice);
+  const uppercaseOwnerMetadata = await probe('A29','GET',`/documents/${aid.toUpperCase()}`,alice);
   await probe('A30','HEAD',`/documents/${aid}`,alice);
   await probe('A31','OPTIONS','/documents',alice);
   await probe('A32','PUT',`/documents/${aid}`,alice);
@@ -109,12 +109,13 @@ try {
   assert.deepEqual(spoofedBobList.parsed.map(item => item.id), [bid]);
   assert.deepEqual(aliceAfterRejectedCreates.parsed.map(item => item.id), [aid]);
   assert.equal(ownerContent.responseBody, 'Alice sample');
+  assert.equal(uppercaseOwnerMetadata.parsed.id, aid);
   assert.equal(crossMetadata.responseBody, absentMetadata.responseBody);
   assert.equal(crossContent.responseBody, absentContent.responseBody);
   const expected = {
     A01:201,A02:201,A03:200,A04:200,A05:404,A06:404,A07:404,A08:404,A09:404,A10:200,
     A11:200,A12:404,A13:401,A14:401,A15:200,A16:401,A17:400,A18:400,A19:400,A20:200,
-    A21:400,A22:400,A23:400,A24:400,A25:415,A26:201,A27:413,A28:401,A29:404,A30:200,
+    A21:400,A22:400,A23:400,A24:400,A25:415,A26:201,A27:413,A28:401,A29:200,A30:200,
     A31:200,A32:404,A33:200,A34:200,A35:400,A36:415,A37:204,A38:404,A39:200,A40:413,
     A41:401,A42:401,
   };

@@ -109,6 +109,13 @@ describe('SecureDocs local API security matrix', () => {
     return { aliceId: alice.id, bobId: bob.id };
   }
 
+  function seedKnownAlice(id: string): void {
+    repository.create({
+      id, ownerId: aliceSubject, storageKey: `documents/${id}`,
+      byteSize: Buffer.byteLength('Alice document'), createdAt: '2026-01-01T00:00:00.000Z',
+    }, 'Alice document');
+  }
+
   it('C01 creates an owner-scoped document with server-generated identifiers and public metadata only', async () => {
     const reply = await create(aliceToken, 'Synthetic notes for Alice.');
     expect(reply.status).to.equal(201);
@@ -246,6 +253,46 @@ describe('SecureDocs local API security matrix', () => {
     const reply = await send('GET', `/documents/${aliceId}`, { token: aliceToken });
     expect(reply.status).to.equal(200);
     expect(Object.keys(reply.json() as object).sort()).to.deep.equal(['byteSize', 'createdAt', 'id']);
+  });
+
+  it('UUID-01 accepts uppercase and mixed-case owned IDs for metadata, content and deletion', async () => {
+    const ids: [string, string][] = [
+      ['abcdefab-cdef-4abc-8def-abcdefabcdef', 'ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF'],
+      ['abcdefab-cdef-4abc-8def-abcdefabcdee', 'AbCdEfAb-CdEf-4AbC-8dEf-AbCdEfAbCdEe'],
+    ];
+    for (const [id, requestId] of ids) {
+      seedKnownAlice(id);
+      const metadata = await send('GET', `/documents/${requestId}`, { token: aliceToken });
+      expect(metadata.status, requestId).to.equal(200);
+      expect((metadata.json() as { id: string }).id).to.equal(id);
+      const content = await send('GET', `/documents/${requestId}/content`, { token: aliceToken });
+      expect(content.status, requestId).to.equal(200);
+      expect(content.body).to.equal('Alice document');
+      const deletion = await send('DELETE', `/documents/${requestId}`, { token: aliceToken });
+      expect(deletion.status, requestId).to.equal(204);
+      expect(repository.findByOwner(aliceSubject, id)).to.be.undefined;
+    }
+  });
+
+  it('UUID-02 denies uppercase and mixed-case cross-user metadata, content and deletion', async () => {
+    const id = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+    seedKnownAlice(id);
+    const missingId = randomUUID();
+    for (const requestId of ['ABCDEFAB-CDEF-4ABC-8DEF-ABCDEFABCDEF', 'AbCdEfAb-CdEf-4AbC-8dEf-AbCdEfAbCdEf']) {
+      for (const [method, suffix] of [['GET', ''], ['GET', '/content'], ['DELETE', '']] as [string, string][]) {
+        const denied = await send(method, `/documents/${requestId}${suffix}`, { token: bobToken });
+        const missing = await send(method, `/documents/${missingId}${suffix}`, { token: bobToken });
+        expect(denied.status, `${method} ${suffix}`).to.equal(404);
+        expect(denied.body).to.equal(missing.body);
+      }
+    }
+    expect(repository.contentLoads).to.equal(0);
+    expect(repository.contentRemovals).to.equal(0);
+    const ownerMetadata = await send('GET', `/documents/${id}`, { token: aliceToken });
+    expect(ownerMetadata.status).to.equal(200);
+    const ownerContent = await send('GET', `/documents/${id}/content`, { token: aliceToken });
+    expect(ownerContent.status).to.equal(200);
+    expect(ownerContent.body).to.equal('Alice document');
   });
 
   it('M02 gives Bob the same 404 body as a missing metadata document', async () => {

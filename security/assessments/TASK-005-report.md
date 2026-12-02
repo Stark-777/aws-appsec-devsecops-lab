@@ -11,6 +11,17 @@
 
 No manual assessment results or location were supplied with TASK-005, and no manual-results artifact was found in the repository. They were requested separately. This report therefore records **independent observations only**; it does not attribute any result to the user's manual work.
 
+### Owner-reported manual execution (TASK-006 follow-up)
+
+The project owner later stated that the following four scenarios were executed. The owner did not supply observed HTTP statuses, response bodies, timestamps, or other result evidence. The results below remain **not provided**; the independent A-series probes elsewhere in this report must not be presented as the owner's observations.
+
+| Scenario executed by owner | Owner's observed result |
+| --- | --- |
+| Bob attempted to read Alice's document content | Not provided |
+| Bob attempted to delete Alice's document | Not provided |
+| Alice read her document after Bob's attempt | Not provided |
+| Bob listed his own documents | Not provided |
+
 Read `src/http/app.ts`, `identity.ts`, `validation.ts`, `errors.ts`, `src/core/document-service.ts`, `document-repository.ts`, and the local identity/server adapters. Compared behavior with the [API contract](../../docs/api-contract.yaml), [authorization matrix](../../docs/authorization-matrix.md), and [requirements](../../docs/security-requirements.md). Built with `npm run build` and ran the [reproducible localhost collection](local-api.collection.mjs) under Node 26. The collection starts its own server, generates distinct random synthetic tokens, creates only synthetic text, and prints redacted paths/statuses/response metadata. It does not print IDs, tokens or document contents. Each run starts from empty in-memory state.
 
 The initial 39-probe run passed and exposed the uppercase UUID mismatch. The final 42-probe run passed all collection assertions, including equal cross-user/missing-document 404 bodies, owner-scoped list contents, unchanged owner content after Bob's rejected delete, and no record creation after rejected extra fields. A bounded 1,000,001-byte raw body returned 413. These results cover observed responses and selected state checks, not load capacity or future cloud behavior.
@@ -89,6 +100,8 @@ env PATH=/Users/stark/.nvm/versions/node/v26.13.1/bin:$PATH node security/assess
 ```
 
 The collection requires permission to bind/connect to `127.0.0.1`. It uses a random local port and kills the child server after the run. It creates ephemeral credentials internally, so there is no secrets file to configure. Re-run after future changes; results above describe the assessed baseline only. Neither automated local tests nor synthetic tokens establish production JWT, AWS, rate, cost or availability controls.
+
+To reproduce this report's original A29 result after TASK-006 changes, use the collection at TASK-005 commit `af1c5ec`. The current collection asserts the remediated A29 result (200); it does not rewrite this historical observation.
 
 ## Verification record
 
