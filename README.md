@@ -2,7 +2,7 @@
 
 SecureDocs is a planned AWS cloud-native application security lab for a small document API. It demonstrates requirements, threat modeling, authorization assessment, remediation, secure infrastructure and CI, monitoring, and teardown. This is a portfolio exercise, not a production document service.
 
-**Current state:** five-route local API and synthetic in-memory tests. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration.
+**Current state:** five-route local API, synthetic in-memory tests, and a proposed four-job GitHub Actions quality gate. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration. GitHub branch protection must be configured before CI checks can be required for merging.
 
 ## Planned architecture
 
@@ -29,9 +29,13 @@ The synthetic adapter accepts only those server-configured bearer tokens and map
 
 `npm run check` runs strict type checking and the Mocha/Chai unit and HTTP security suites. [Progress](docs/PROGRESS.md) records the actual result and pending cloud cases.
 
+## CI and security checks
+
+The [CI workflow](.github/workflows/ci.yml) runs `npm ci`, typecheck, build, tests, and the 42-probe localhost assessment. The [security workflow](.github/workflows/security.yml) runs independent Semgrep CE SAST, `npm audit` and Gitleaks jobs. [Pipeline documentation](docs/security-pipeline.md) lists pinned versions, blocking behavior, negative gate evidence, limitations, and the exact owner-approved GitHub settings needed to require all four jobs. The workflows use read-only repository permission and no AWS credentials. Their actual PR run results are recorded in [progress](docs/PROGRESS.md) after inspection.
+
 ## Roadmap
 
-The [eight-week roadmap](docs/ROADMAP.md) budgets about six hours per week and prioritizes authorization evidence over tool count. Weeks 1–2 cover the local API, BOLA assessment, fixes and regressions; 3–4 cover Terraform and basic CI security gates; 5–7 cover approved deployment, DAST, and monitoring where feasible; week 8 covers final assessment and teardown. The [backlog](docs/BACKLOG.md) and [progress tracker](docs/PROGRESS.md) identify the next task and current status.
+The [eight-week roadmap](docs/ROADMAP.md) budgets about six hours per week and prioritizes authorization evidence over tool count. Weeks 1–2 cover the local API, BOLA assessment, fixes and regressions; week 3 covers secure CI before week 4 Terraform; weeks 5–7 cover approved deployment, DAST, and monitoring where feasible; week 8 covers final assessment and teardown. The [backlog](docs/BACKLOG.md) and [progress tracker](docs/PROGRESS.md) identify the next task and current status.
 
 Read the [project instructions](AGENTS.md), [security requirements](docs/security-requirements.md), [cost controls](docs/cost-management.md), [security decisions](docs/security-decisions.md), [threat model](security/threat-model/README.md), and [finding template](security/findings/README.md).
 

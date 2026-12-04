@@ -78,6 +78,14 @@ These architecture decision records (ADRs) distinguish accepted phase constraint
 - **Trade-off:** Case normalization makes accepted UUID forms resolve consistently, but it cannot substitute for ownership checks. Other storage implementations must preserve the same canonical form and owner constraint. Malformed UUIDs still return 400 after authentication.
 - **Evidence:** [UUID-01 and UUID-02 regressions](../test/api-security.test.ts), original owner/cross-user matrix tests, and the [42-probe local collection](../security/assessments/local-api.collection.mjs). The OpenAPI contract advances to 0.1.2.
 
+## ADR-011 — Four independent local CI and security checks before Terraform
+
+- **Status:** Accepted for TASK-007, 2026-12-04; required merge enforcement awaits owner-approved GitHub settings.
+- **Context:** The owner prioritized secure CI/CD ahead of Terraform and requires no paid service or AWS credentials. A green build alone does not detect simple unsafe-code patterns, known dependency advisories, or committed secrets. GitHub currently has no `main` protection.
+- **Decision:** Use separate API-test, Semgrep CE, npm audit, and Gitleaks jobs on PRs to `main`, pushes to `main`, and manual dispatch. Pin GitHub actions by full commit SHA, Node via `.nvmrc`, Semgrep to 1.187.0 with local reviewed rules, and Gitleaks to a checksum-verified 8.30.1 archive. Block on all SAST findings/errors, npm High/Critical findings/errors, and detected secrets/errors. Give workflows only `contents: read`, disable persisted checkout credentials, and provide no secrets or AWS/OIDC permissions. Require the four checks through a future owner-approved `main` ruleset.
+- **Trade-off:** A small local SAST rule set is reproducible but misses many vulnerability classes; Python transitive dependencies for Semgrep are not hash locked. Gitleaks may miss unknown secret formats and full-history scanning may reveal historical findings. npm advisory data changes over time. Branch protection requires a manual settings action; before that, checks report but do not block merging. IaC scanning is deferred until Terraform exists.
+- **Evidence:** [Pipeline design and gate evidence](security-pipeline.md), [workflows](../.github/workflows/ci.yml), [Semgrep rules](../security/semgrep-rules.yml), and [negative gate script](../scripts/validate-negative-gate.sh). Actual GitHub job evidence must be recorded after the PR runs.
+
 ## Open decisions
 
 | Question | Planning default | Resolve by |
