@@ -15,7 +15,7 @@ Each job also runs an isolated negative gate probe. Those probes generate tempor
 
 ## Tool and rule choices
 
-- Node `26.13.1` comes from `.nvmrc`; `actions/setup-node` reads that file and the workflow compares the installed version to it. `npm ci` uses the committed lockfile. The runner is `ubuntu-24.04`; actual PR logs must confirm Node download and execution on that runner.
+- Node `26.13.1` comes from `.nvmrc`; `actions/setup-node` reads that file and the workflow compares the installed version to it. `npm ci` uses the committed lockfile. The runner is `ubuntu-24.04`; the first PR logs confirmed Node 26.13.1 set up and executed there.
 - `actions/checkout` v7.0.1 is pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`; `actions/setup-node` v7.1.0 is pinned to `949feb2413d6458794dcd2491c4babbbce0c15c1`. These full commit IDs were resolved from their official release refs on 2026-12-04. Dependency caching is disabled to avoid an unnecessary cache write capability for untrusted PR runs.
 - Semgrep Community Edition is pinned to Python package `1.187.0` in an isolated runner virtual environment. The [three checked-in rules](../security/semgrep-rules.yml) block direct `eval`/`Function` dynamic execution, selected shell-exec forms, and direct reads of `X-User-Id` as identity. The repository commit pins rule content. This curated set is deliberately small; it does not prove absence of BOLA, taint flows, indirect shell calls, or other vulnerabilities. PyPI's transport/package provenance is used, but transitive Python dependencies are not hash locked; this remains a supply-chain limitation.
 - `npm audit` is built into the pinned Node/npm toolchain and evaluates the committed lockfile. It does not modify dependencies. No exceptions are configured. Advisory data and registry availability can change; the command's exit status and output must be inspected.
@@ -52,7 +52,7 @@ semgrep scan --config security/semgrep-rules.yml --error --strict --metrics=off 
 bash scripts/validate-negative-gate.sh sast
 ```
 
-On macOS x86_64 in this workspace, Python is 3.9 and Semgrep 1.187.0 requires Python 3.10 or newer; that local SAST command was not executed. The PR's Linux job is the authoritative SAST run. Do not describe it as passed until its GitHub run is inspected.
+On macOS x86_64 in this workspace, Python is 3.9 and Semgrep 1.187.0 requires Python 3.10 or newer; that local SAST command was not executed. The PR's Linux job is the authoritative SAST run.
 
 ### Verification evidence
 
@@ -64,8 +64,9 @@ On macOS x86_64 in this workspace, Python is 3.9 and Semgrep 1.187.0 requires Py
 | Local fake credential | Gitleaks `dir --redact` exited 1 with `aws-access-token`; wrapper passed; fixture removed. |
 | Local vulnerable lockfile | `npm audit --audit-level=high --package-lock-only` exited 1 with a lodash advisory; wrapper passed; no package installed. |
 | GitHub workflow syntax | Actionlint 1.7.12 verified both YAML files, exit 0; its archive SHA-256 matched the official release digest. `bash -n` also passed for the negative-gate script. |
-| Local Semgrep positive and negative scan | Pending Linux PR run; not run on this Mac. |
-| GitHub CI and security jobs | Pending PR run; add run URLs and observed status after inspection. |
+| GitHub CI run for commit `8344678` | [Run 47395416562](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/47395416562) succeeded on `ubuntu-24.04` with Node 26.13.1, 36 tests passing, 42 probes passing, and the synthetic failing test rejected with exit 1. |
+| GitHub Security run for commit `8344678` | [Run 47395416567](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/47395416567) succeeded: Semgrep CE 1.187.0 ran 3 local rules on 9 files with 0 findings; npm audit reported 0 vulnerabilities; Gitleaks 8.30.1 scanned 7 fetched commits with no leaks. All three security negative probes produced exit 1 with expected signals. |
+| Local Semgrep positive and negative scan | Not run on this Mac; Linux PR SAST job above is the evidence. |
 
 ## Findings, failures, and exceptions
 

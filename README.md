@@ -2,7 +2,7 @@
 
 SecureDocs is a planned AWS cloud-native application security lab for a small document API. It demonstrates requirements, threat modeling, authorization assessment, remediation, secure infrastructure and CI, monitoring, and teardown. This is a portfolio exercise, not a production document service.
 
-**Current state:** five-route local API, synthetic in-memory tests, and a proposed four-job GitHub Actions quality gate. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration. GitHub branch protection must be configured before CI checks can be required for merging.
+**Current state:** five-route local API, synthetic in-memory tests, and a four-job GitHub Actions quality gate with successful initial PR runs. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration. GitHub branch protection must be configured before CI checks can be required for merging.
 
 ## Planned architecture
 
