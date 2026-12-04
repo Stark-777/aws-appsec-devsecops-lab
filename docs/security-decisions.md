@@ -70,6 +70,14 @@ These architecture decision records (ADRs) distinguish accepted phase constraint
 - **Decision:** Use Mocha 12 and exact `glob` 14.0.6 / `minimatch` 11.0.9 overrides in the lockfile. Re-run type checking, tests, `npm ci`, and audit because the overrides cross transitive major ranges.
 - **Trade-off:** Future Mocha upgrades may make the overrides unnecessary or incompatible. Review them during dependency maintenance; do not assume a zero-advisory audit proves all dependencies safe.
 
+## ADR-010 — Canonicalize valid document UUIDs before owner-scoped lookup
+
+- **Status:** Accepted for the local API, 2026-12-01; cloud behavior pending.
+- **Context:** F-2026-001 showed that the validator accepted uppercase UUID syntax but preserved input case, while the repository used exact lowercase keys. The owner approved accepting uppercase and mixed-case UUIDs.
+- **Decision:** Validate the UUID shape, then lowercase it at the HTTP input boundary before passing it to the existing service and owner-scoped repository methods. Preserve the authenticated subject as the authorization input. Return canonical lowercase IDs in metadata.
+- **Trade-off:** Case normalization makes accepted UUID forms resolve consistently, but it cannot substitute for ownership checks. Other storage implementations must preserve the same canonical form and owner constraint. Malformed UUIDs still return 400 after authentication.
+- **Evidence:** [UUID-01 and UUID-02 regressions](../test/api-security.test.ts), original owner/cross-user matrix tests, and the [42-probe local collection](../security/assessments/local-api.collection.mjs). The OpenAPI contract advances to 0.1.2.
+
 ## Open decisions
 
 | Question | Planning default | Resolve by |

@@ -17,7 +17,7 @@ export function requireNoQuery(request: Request): void {
 
 export function parseDocumentId(value: string | string[] | undefined): string {
   if (typeof value !== 'string' || !uuidPattern.test(value)) throw badRequest;
-  return value;
+  return value.toLowerCase();
 }
 
 function hasDuplicateTopLevelKey(json: string): boolean {
