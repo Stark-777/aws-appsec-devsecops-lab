@@ -1,0 +1,86 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sast:
+    name: Security / SAST
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install pinned Semgrep CE
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --disable-pip-version-check 'semgrep==1.187.0'
+          echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
+      - name: Verify scanner version
+        run: test "$(semgrep --version)" = '1.187.0'
+      - name: Scan application and tests with reviewed blocking rules
+        run: semgrep scan --config security/semgrep-rules.yml --error --strict --metrics=off src test security/assessments
+      - name: Verify SAST gate detects synthetic unsafe code
+        run: bash scripts/validate-negative-gate.sh sast
+
+  sca:
+    name: Security / dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pinned Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Verify Node version
+        run: test "$(node --version)" = "v$(cat .nvmrc)"
+      - name: Audit committed lockfile; block high and critical
+        run: npm audit --audit-level=high
+      - name: Verify audit gate with a lockfile-only fixture
+        run: bash scripts/validate-negative-gate.sh sca
+
+  secrets:
+    name: Security / secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out full Git history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install checksum-verified Gitleaks
+        run: |
+          curl --fail --location --silent --show-error --retry 3 \
+            --output "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  '"$RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/gitleaks-bin"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks-bin" gitleaks
+          echo "$RUNNER_TEMP/gitleaks-bin" >> "$GITHUB_PATH"
+      - name: Verify scanner and history
+        run: |
+          test "$(gitleaks version)" = '8.30.1'
+          test "$(git rev-list --all --count)" -gt 0
+      - name: Scan Git history and PR merge commit
+        run: gitleaks git --redact --no-banner --log-opts='--all' .
+      - name: Verify secrets gate with a fake credential
+        run: bash scripts/validate-negative-gate.sh secrets
