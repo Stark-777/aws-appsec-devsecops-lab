@@ -122,4 +122,12 @@ try {
   for (const row of results) assert.equal(row.status, expected[row.id], `${row.id} status`);
   console.log(JSON.stringify({testCount:results.length,assertions:'passed',results},null,2));
 } catch (error) { console.error(error); process.exitCode=1; }
-finally { server.kill('SIGTERM'); }
+finally {
+  if (server.exitCode === null && server.signalCode === null) {
+    await new Promise(resolve => {
+      const timeout = setTimeout(() => server.kill('SIGKILL'), 2000);
+      server.once('exit', () => { clearTimeout(timeout); resolve(); });
+      if (!server.kill('SIGTERM')) { clearTimeout(timeout); resolve(); }
+    });
+  }
+}

@@ -13,7 +13,7 @@ These project requirements align with [OWASP ASVS 5.0.0](https://github.com/OWAS
 | DATA-01 | Keep S3 private, encrypt storage and transport, exclude sensitive data from responses/logs. Plan and public-access checks. | V11 Cryptography; V12 Secure Communication; V14 Data Protection | 3–5 |
 | IAM-01 | Scope Lambda to required table/bucket actions and OIDC role to approved workflow and resources. Policy and plan review. | V13 Configuration; V15 Secure Coding and Architecture | 3–5 |
 | LOG-01 | Log denied access and admin actions with time, outcome, pseudonymous subject and request ID; omit tokens/bytes. Event test. | V16 Security Logging and Error Handling | 7 |
-| SUPPLY-01 | Pin dependencies/actions; run selected code, dependency, secret and IaC checks; triage results and enforce documented gates. Generate an SBOM if time allows. CI evidence. | V13 Configuration; V15 Secure Coding and Architecture | 4; SBOM stretch |
+| SUPPLY-01 | Pin dependencies/actions; run selected code, dependency, secret and IaC checks; triage results and enforce documented gates. Generate an SBOM if time allows. CI evidence. | V13 Configuration; V15 Secure Coding and Architecture | 3–4; SBOM stretch |
 
 Each implemented row needs a test, scan, or manual check in the final assessment. A passing scanner alone does not close an authorization requirement. Record exceptions in [findings](../security/findings/README.md).
 
@@ -27,4 +27,5 @@ Each implemented row needs a test, scan, or manual check in the final assessment
 | INPUT-01 | API tests C04–C08, L05, M05, R05, D05 and raw-body case cover schema, malformed UTF-8/JSON, duplicate keys, IDs, query fields and size limits. | API Gateway request transformations and deployed limits remain unverified. |
 | FILE-01 | API tests C05–C08 and R01 cover media type, decoded UTF-8 byte boundary, raw bound and `text/plain`/`nosniff`. | Load, rate and cloud cost controls remain open. |
 | FILE-02 | API test C01 and repository unit test verify server-generated key and no API exposure; C04/L05 reject client-supplied key fields. | S3 key generation and policy integration remain unverified. |
-| DATA-01, IAM-01, LOG-01, SUPPLY-01 | No cloud or CI control is claimed from these local tests. | Design, deploy and verify in later approved milestones. |
+| SUPPLY-01 | [CI and security workflows](security-pipeline.md) define four distinct jobs, pinned actions/scanners, reviewed local SAST rules, and negative gate probes. First PR #6 Linux CI and Security runs passed; all four negative probes exited 1 as expected. | Configure required checks with owner approval; IaC scanning starts after Terraform files exist. A passing scanner is not proof of secure code. |
+| DATA-01, IAM-01, LOG-01 | No cloud control is claimed from local tests or CI design. | Design, deploy and verify in later approved milestones. |
