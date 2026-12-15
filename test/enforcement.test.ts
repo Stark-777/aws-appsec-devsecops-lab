@@ -1,1 +1,1 @@
-it('TASK-008 disposable failure', () => { throw new Error('expected enforcement probe'); });
+// Disposable recovery marker for PR #7. No test remains.
