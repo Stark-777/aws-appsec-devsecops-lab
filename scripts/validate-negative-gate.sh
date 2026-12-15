@@ -6,8 +6,9 @@ set -euo pipefail
 mode="${1:?use test, sast, sca, or secrets}"
 scratch="$(mktemp -d)"
 fixture_test='test/ci-gate-negative.test.ts'
+created=false
 cleanup() {
-  if [[ "$mode" == test ]]; then
+  if [[ "$created" == true ]]; then
     rm -f -- "$fixture_test" 'dist/test/ci-gate-negative.test.js'
   fi
   rm -rf -- "$scratch"
@@ -17,6 +18,8 @@ trap cleanup EXIT
 case "$mode" in
   test)
     test ! -e "$fixture_test"
+    test ! -e dist/test/ci-gate-negative.test.js
+    created=true
     cat > "$fixture_test" <<'TEST'
 import { strict as assert } from 'node:assert';
 describe('CI negative gate fixture', () => {
