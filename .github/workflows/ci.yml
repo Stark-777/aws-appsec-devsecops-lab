@@ -37,6 +37,11 @@ jobs:
         run: npm run typecheck
       - name: Build
         run: npm run build
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
       - name: Run gate and summarize
         run: python3 scripts/report.py test
       - name: Upload sanitized reports

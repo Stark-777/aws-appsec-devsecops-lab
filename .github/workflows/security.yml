@@ -31,6 +31,11 @@ jobs:
           echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Verify scanner version
         run: test "$(semgrep --version)" = '1.187.0'
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
       - name: Run gate and summarize
         run: python3 scripts/report.py sast
       - name: Upload sanitized reports
@@ -59,6 +64,11 @@ jobs:
       - name: Verify Node version
         run: test "$(node --version)" = "v$(cat .nvmrc)"
       - run: python3 -B scripts/report_test.py
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
       - name: Run gate and summarize
         run: python3 scripts/report.py sca
       - name: Upload sanitized reports
@@ -93,6 +103,11 @@ jobs:
         run: |
           test "$(gitleaks version)" = '8.30.1'
           test "$(git rev-list --all --count)" -gt 0
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
       - name: Run gate and summarize
         run: python3 scripts/report.py secrets
       - name: Upload sanitized reports
