@@ -31,10 +31,21 @@ jobs:
           echo "$RUNNER_TEMP/semgrep-venv/bin" >> "$GITHUB_PATH"
       - name: Verify scanner version
         run: test "$(semgrep --version)" = '1.187.0'
-      - name: Scan application and tests with reviewed blocking rules
-        run: semgrep scan --config security/semgrep-rules.yml --error --strict --metrics=off src test security/assessments
-      - name: Verify SAST gate detects synthetic unsafe code
-        run: bash scripts/validate-negative-gate.sh sast
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
+      - name: Run gate and summarize
+        run: python3 scripts/report.py sast
+      - name: Upload sanitized reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reports-sast
+          path: ${{ runner.temp }}/reports-sast/
+          retention-days: 7
+          if-no-files-found: error
 
   sca:
     name: Security / dependency audit
@@ -52,10 +63,22 @@ jobs:
           package-manager-cache: false
       - name: Verify Node version
         run: test "$(node --version)" = "v$(cat .nvmrc)"
-      - name: Audit committed lockfile; block high and critical
-        run: npm audit --audit-level=high
-      - name: Verify audit gate with a lockfile-only fixture
-        run: bash scripts/validate-negative-gate.sh sca
+      - run: python3 -B scripts/report_test.py
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
+      - name: Run gate and summarize
+        run: python3 scripts/report.py sca
+      - name: Upload sanitized reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reports-sca
+          path: ${{ runner.temp }}/reports-sca/
+          retention-days: 7
+          if-no-files-found: error
 
   secrets:
     name: Security / secrets
@@ -80,7 +103,18 @@ jobs:
         run: |
           test "$(gitleaks version)" = '8.30.1'
           test "$(git rev-list --all --count)" -gt 0
-      - name: Scan Git history and PR merge commit
-        run: gitleaks git --redact --no-banner --log-opts='--all' .
-      - name: Verify secrets gate with a fake credential
-        run: bash scripts/validate-negative-gate.sh secrets
+      - name: Report prerequisite failure
+        if: failure()
+        run: |
+          echo "::error::Gate prerequisites failed"
+          echo "## SCANNER ERROR — prerequisites failed. Counts, reports and negative verification unavailable." >> "$GITHUB_STEP_SUMMARY"
+      - name: Run gate and summarize
+        run: python3 scripts/report.py secrets
+      - name: Upload sanitized reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reports-secrets
+          path: ${{ runner.temp }}/reports-secrets/
+          retention-days: 7
+          if-no-files-found: error

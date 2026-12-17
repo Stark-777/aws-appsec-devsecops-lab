@@ -2,7 +2,7 @@
 
 ## Scope and current enforcement
 
-Two GitHub Actions workflows run on pull requests targeting `main`, pushes to `main`, and manual dispatch. [CI](../.github/workflows/ci.yml) has one job, `CI / API tests`; [Security](../.github/workflows/security.yml) has three independent jobs: `Security / SAST`, `Security / dependency audit`, and `Security / secrets`. No path filters, paid service, AWS keys, deployment role, or `pull_request_target` trigger is used. The jobs are intended as required merge checks; **GitHub branch protection is not currently configured**, so they are not yet enforced at merge time.
+Two GitHub Actions workflows run on pull requests targeting `main`, pushes to `main`, and manual dispatch. [CI](../.github/workflows/ci.yml) has one job, `CI / API tests`; [Security](../.github/workflows/security.yml) has three independent jobs: `Security / SAST`, `Security / dependency audit`, and `Security / secrets`. No path filters, paid service, AWS keys, deployment role, or `pull_request_target` trigger is used. All four jobs are required.
 
 | Job | Blocking command | Gate | Scope |
 | --- | --- | --- | --- |
@@ -72,18 +72,39 @@ On macOS x86_64 in this workspace, Python is 3.9 and Semgrep 1.187.0 requires Py
 
 A failed gate blocks merge once the four checks are required. First distinguish a real finding, a scanner/configuration failure, and a transient registry/download failure. Fix or document the root cause and rerun; do not use `continue-on-error` or raise thresholds merely to turn a check green. For a false positive, record the rule, location, reason, reviewer, expiration, and a narrowly scoped suppression in a finding or decision record. Do not broadly disable a scanner or its job. For a genuine high/critical dependency advisory, update or replace the package and retest; any temporary exception needs a concrete risk owner, compensating control, and expiry. Exposed real secrets must be revoked/rotated and removed from future use; rewriting public Git history requires separate review.
 
-## Manual main-branch settings — approval required
+## Merge enforcement
 
-Current read-only GitHub inspection found a public repository with default branch `main`, **no rulesets**, and `main` branch protection returned HTTP 404. The owner must configure protection after the first PR runs create these check names. This task does not change repository settings.
+Read-only inspection of active ruleset 29450682 found the default branch main targeted without exclusions, PRs required with zero approvals, strict up-to-date checks for the four jobs above from GitHub Actions (15368), force pushes and deletion blocked, no bypass actors and current-user bypass set to never. No settings changed during validation.
 
-In **Settings → Rules → Rulesets → New branch ruleset**, target `main`, set enforcement to **Active**, and configure:
+[Disposable PR #7](https://github.com/Stark-777/aws-appsec-devsecops-lab/pull/7) was open and non-draft for both samples. GitHub reported MERGEABLE for conflict detection throughout.
 
-1. **Require a pull request before merging.** For this single-maintainer repository, do not require an unavailable second approval; set required approvals to zero if the UI exposes that field. Continue reviewing PRs manually.
-2. **Require status checks to pass before merging** and select the exact four job contexts: `CI / API tests`, `Security / SAST`, `Security / dependency audit`, and `Security / secrets`. Require branches to be up to date before merging if available. Select GitHub Actions as the expected source when offered.
-3. Enable **Block force pushes** and **Restrict deletions** for `main`.
-4. Keep the bypass list empty or as narrow as the platform permits. Do not grant routine administrator bypass. Do not enable path-based exclusions that skip these checks.
+| Head | CI | Security | GitHub merge state |
+| --- | --- | --- | --- |
+| bfc0cc5 | [One deliberate Mocha failure](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49453683880) | [All three passed](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49453683782) | BLOCKED with CI the only failed requirement |
+| bd9ff97 | [Failing test removed, success](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49453893702) | [All three passed](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49453893680) | CLEAN |
 
-Save only after the owner approves the settings. Then verify on a test PR that a failing required check prevents merge and a passing set permits it. GitHub settings and plan capabilities may change; confirm the labels in the live UI before applying. Rulesets affect `main`; merged historical PRs remain in history.
+The PR was closed unmerged. This measures GitHub policy state without attempting a merge or testing each scanner failure separately.
+
+## Seven-day reports
+
+Open Actions → workflow run → Artifacts. Read the job summaries and annotations for decisions. Each ZIP includes negative.json with synthetic gate name, wrapper exit and verified blocking exit when confirmed.
+
+| Artifact | Additional contents |
+| --- | --- |
+| reports-test | junit.xml (Mocha xUnit), assessment.json (42 loopback probe IDs, methods, statuses and byte counts after success) |
+| reports-sast | semgrep.sarif with rule IDs and coordinates |
+| reports-sca | audit.json with npm counts and package severities |
+| reports-secrets | gitleaks.json with only rule, file, line and commit |
+
+[The wrapper](../scripts/report.py) writes selected fields to runner temporary storage. Upload runs even on failure and cannot undo a failed step. Setup failures, cancellation or invalid output can leave reports unavailable. A failed Mocha run skips the collection. Treat filenames, package names and test titles as public. Keep real data out of the repository.
+
+PASSED means no blocking result or warning. PASSED WITH WARNINGS surfaces skipped tests or lower severity advisories. Low and Moderate emit warnings even alongside High or Critical. Either blocking severity yields FAILED and an error annotation. Invalid output, inconsistent exits or unverified gate operation produce SCANNER ERROR and an error annotation. Investigate errors before interpreting counts.
+
+Run `python3 -B scripts/report_test.py` for isolated synthetic npm cases. Local observed exits were 0 for clean, Low and Moderate, 1 for High, Critical, mixed and malformed JSON, and 2 for simulated scanner failure. Assertions check annotations, summaries and exit propagation. These fixtures make no claims about the project lockfile. To reproduce a real job after its setup, export RUNNER_TEMP to a fresh temporary directory and GITHUB_STEP_SUMMARY to a file within it, then run `python3 scripts/report.py sca` or substitute test, sast or secrets.
+
+### Failure publication evidence
+
+On [PR #8](https://github.com/Stark-777/aws-appsec-devsecops-lab/pull/8) at 44a9919, [CI](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49454627518) failed and GitHub reported BLOCKED while [Security](https://github.com/Stark-777/aws-appsec-devsecops-lab/actions/runs/49454627541) passed. The downloaded reports-test artifact 16839787743 contained 37 cases, one deliberate failure with trace removed and zero skips. The separate synthetic test probe also saw the extra failure and could not verify its exact one-failure signal. Its wrapper exit was 1 and verifiedBlockingExit was null. The temporary test was then removed.
 
 ## Remaining limitations
 
