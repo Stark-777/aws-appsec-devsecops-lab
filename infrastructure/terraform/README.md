@@ -20,3 +20,5 @@ terraform test
 The lockfile pins hashicorp/aws 6.75.0. Review changes to provider hashes and test files before execution. Both test runs use mock_provider and plan mode. Never run a live plan or apply as part of this workflow. See [state and exceptions](../../docs/security-decisions.md#adr-013--state-and-runtime-boundaries) and [inventory and costs](../../docs/cost-management.md).
 
 The defaults are lab and us-west-2. Prefix every server-generated S3 key with documents/. The API must use a verified subject for every ownerId and canonical UUID for documentId. Use Query with the owner's partition for lists. Require conditional writes and deletes and verify metadata before object access. The role spans owners. It cannot enforce this binding. Only a future restricted deployment principal may pass this role to the intended function.
+
+When upgrading the provider, regenerate and review both platform checksums with `terraform providers lock -platform=linux_amd64 -platform=darwin_amd64`. The first Linux run failed validation with only the Mac unpacked provider checksum. Keep read-only initialization in CI and explicitly lock additional developer platforms before use.
