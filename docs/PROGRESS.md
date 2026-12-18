@@ -1,8 +1,8 @@
 # Project progress
 
 - **As of:** 2026-12-04
-- **Milestone:** TASK-008 security reports and merge enforcement
-- PR #6 merged. The owner configured protection. [PR #7 evidence](security-pipeline.md#merge-enforcement) confirms blocking and recovery. Reporting is under review in [PR #8](https://github.com/Stark-777/aws-appsec-devsecops-lab/pull/8). Eight synthetic audit cases passed locally. Downloaded failed-run XML confirmed one failure and CI remained blocked. No AWS deployment.
+- TASK-009 Terraform storage and IAM foundation under review. PR #8 merged. No live AWS plan, deployment or remote backend.
+- Local evidence with Terraform 1.17.3 and AWS provider 6.75.0 includes exclusions, formatting, backend-disabled initialization, validation and two passing mock runs. [Checkov evidence](security-pipeline.md#terraform-security) covers nine exceptions and a disposable failure.
 
 ## Completed
 
@@ -25,8 +25,8 @@
 ## Pending
 
 1. Capture the owner's actual observed HTTP statuses and response details for the four manually executed TASK-005 scenarios. Only scenario execution was reported; results were not supplied, so [the report](../security/assessments/TASK-005-report.md) records them as not provided.
-2. Review TASK-008 artifacts and triage live advisories before merge.
-3. Design and statically review Terraform. GitHub OIDC remains P0, with deployment approval-gated.
+2. Investigate minimatch and reporting maintenance in the backlog.
+3. Review IAM and proposed exceptions. GitHub OIDC remains P0, with deployment approval-gated.
 4. Review pricing, budget, IAM and teardown before requesting cloud approval.
 5. With approval, gather bounded cloud, DAST and monitoring evidence; then assess residual risks and tear down.
 
@@ -34,7 +34,7 @@
 
 - Delete order, retry/idempotency, and orphan cleanup when metadata and bytes live in different cloud stores.
 - Rate and total-document limits for the future public endpoint; the 100,000-byte per-document limit does not bound total spend.
-- API Gateway variant, DynamoDB capacity mode, Terraform state location, and deployment region, based on current cost and security review.
+- API Gateway variant, backend approval and deployment region, based on current cost and security review.
 - GitHub repository features available for CodeQL and other CI integrations.
 - Whether Mocha's patched transitive overrides can be removed after a future upstream release.
 - Repository license is undeclared; the OpenAPI lint warning remains until a license decision is made.
@@ -50,11 +50,6 @@ See [ADRs](security-decisions.md) for context and trade-offs. These proposed cho
 - **Assessment boundary:** 42 local probes and code review did not measure high-volume DoS, 404 timing leakage, or cloud controls. Default Express HEAD/OPTIONS behavior and route case/trailing-slash acceptance need a deliberate contract decision before deployment.
 - **Cloud gate:** No AWS provisioning until the user reviews a concrete plan and explicitly approves it.
 
-## Next recommended task — offline Terraform safety
+## Next recommended task — local resource limits
 
-After reporting review, verify these criteria before any cloud work.
-
-1. Keep all four required checks active and review any changes to their scope.
-2. Exclude Terraform state, plan, variable secrets and local provider files from commits; verify exclusions with synthetic fixtures.
-3. Define the intended state backend and apply/no-apply workflow, IAM boundaries, region and current cost assumptions before any provisioning request.
-4. Run only offline formatting, validation and scanning; do not apply or deploy AWS resources. GitHub OIDC remains P0.
+Define per-owner count and byte budgets, rate limits and bounded owner-scoped pagination. Test boundary, overflow, isolation, invalid cursors and cleanup after deletion. Revisit JWT and partial-operation recovery before cloud work.

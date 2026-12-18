@@ -2,7 +2,7 @@
 
 ## Scope and current enforcement
 
-Two GitHub Actions workflows run on pull requests targeting `main`, pushes to `main`, and manual dispatch. [CI](../.github/workflows/ci.yml) has one job, `CI / API tests`; [Security](../.github/workflows/security.yml) has three independent jobs: `Security / SAST`, `Security / dependency audit`, and `Security / secrets`. No path filters, paid service, AWS keys, deployment role, or `pull_request_target` trigger is used. All four jobs are required.
+Two GitHub Actions workflows run on pull requests targeting `main`, pushes to `main`, and manual dispatch. [CI](../.github/workflows/ci.yml) has one job, `CI / API tests`; [Security](../.github/workflows/security.yml) has four independent jobs: `Security / SAST`, `Security / dependency audit`, `Security / secrets` and `Security / IaC`. No path filters, paid service, AWS keys, deployment role, or `pull_request_target` trigger is used. The original four jobs are required. IaC awaits owner review.
 
 | Job | Blocking command | Gate | Scope |
 | --- | --- | --- | --- |
@@ -108,4 +108,12 @@ On [PR #8](https://github.com/Stark-777/aws-appsec-devsecops-lab/pull/8) at 44a9
 
 ## Remaining limitations
 
-No Terraform exists yet, so Checkov/IaC scanning is deferred to the Terraform task. No cloud OIDC, AWS deployment, real JWT validation, DAST, or production rate control is established by these workflows. Secrets and SAST scans are pattern-based and require human review. GitHub-hosted runner usage is expected to fit the user's $0 target for this public repository, but current billing/limits must be verified in the account before claiming actual $0 spend.
+No cloud OIDC, AWS deployment, real JWT validation, DAST, or production rate control is established by these workflows. Secrets and SAST scans are pattern-based and require human review. GitHub-hosted runner usage is expected to fit the user's $0 target for this public repository, but current billing/limits must be verified in the account before claiming actual $0 spend.
+
+## Terraform security
+
+The fifth job runs [offline instructions](../infrastructure/terraform/README.md) with pinned Linux Terraform and Checkov CE 3.4.15. No cloud credentials. The Checkov summary covers the static scan only. A subsequent validation or mocked test failure still fails the job. Download reports-iac/checkov.json within seven days. Only rule/resource pairs, counts, version, decision, exit and synthetic evidence are retained. Installation failures can prevent report creation.
+
+The first local static scan exited 1 with 30 passes and nine failures. After [ADR-014](security-decisions.md#adr-014--synthetic-storage-exceptions) review the scan exited 0 with 30 passes, nine scoped skips, zero failures and zero parse errors. The wrapper rejects different skips, malformed output, missing baseline checks and scanner errors. Checkov transitive dependencies are not locked. Review scanner, fixture, skip and workflow changes manually.
+
+The wrapper created an isolated S3 public access block with block_public_acls false. Expected CKV_AWS_53 and exit 1. Observed that rule and exit 1, and confirmed the temporary directory no longer existed. No AWS call or fixture retention. Repeat with python3 scripts/check-iac.py using the documented environment.
