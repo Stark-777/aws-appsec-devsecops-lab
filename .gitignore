@@ -155,3 +155,24 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# Terraform local data and saved exports
+.terraform/
+*.tfstate*
+*.tfplan*
+*.plan
+*.plan.json
+*plan.json
+tfplan*
+plan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+.terraformrc
+terraform.rc
+.terraform.d/
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.aws/

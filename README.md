@@ -2,7 +2,7 @@
 
 SecureDocs is a planned AWS cloud-native application security lab for a small document API. It demonstrates requirements, threat modeling, authorization assessment, remediation, secure infrastructure and CI, monitoring, and teardown. This is a portfolio exercise, not a production document service.
 
-**Current state:** five-route local API, synthetic in-memory tests, and a four-job GitHub Actions quality gate with successful initial PR runs. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration. The main ruleset requires all four checks. See [enforcement evidence and reports](docs/security-pipeline.md).
+**Current state:** five-route local API, synthetic in-memory tests, and an [offline Terraform foundation](infrastructure/terraform/README.md) and five GitHub Actions jobs. No AWS resources have been created by this repository. This is not a production document service or a JWT/Cognito integration. The main ruleset requires the original four checks. See [enforcement evidence and reports](docs/security-pipeline.md).
 
 ## Planned architecture
 
@@ -31,7 +31,7 @@ The synthetic adapter accepts only those server-configured bearer tokens and map
 
 ## CI and security checks
 
-The [CI workflow](.github/workflows/ci.yml) runs `npm ci`, typecheck, build, tests, and the 42-probe localhost assessment. The [security workflow](.github/workflows/security.yml) runs independent Semgrep CE SAST, `npm audit` and Gitleaks jobs. [Pipeline documentation](docs/security-pipeline.md) lists pinned versions, blocking behavior, negative gate evidence, limitations, and the exact owner-approved GitHub settings needed to require all four jobs. The workflows use read-only repository permission and no AWS credentials. Their actual PR run results are recorded in [progress](docs/PROGRESS.md) after inspection.
+The [CI workflow](.github/workflows/ci.yml) runs `npm ci`, typecheck, build, tests, and the 42-probe localhost assessment. The [security workflow](.github/workflows/security.yml) runs independent Semgrep CE SAST, `npm audit`, Gitleaks and Checkov jobs. [Pipeline documentation](docs/security-pipeline.md) lists pinned versions, blocking behavior, negative gate evidence, limitations, and the exact owner-approved GitHub settings needed to require the original four jobs. The workflows use read-only repository permission and no AWS credentials. Their actual PR run results are recorded in [progress](docs/PROGRESS.md) after inspection.
 
 ## Roadmap
 

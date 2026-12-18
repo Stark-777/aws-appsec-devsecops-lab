@@ -83,19 +83,43 @@ These architecture decision records (ADRs) distinguish accepted phase constraint
 - **Status:** Accepted for TASK-007, 2026-12-04; required merge enforcement awaits owner-approved GitHub settings.
 - **Context:** The owner prioritized secure CI/CD ahead of Terraform and requires no paid service or AWS credentials. A green build alone does not detect simple unsafe-code patterns, known dependency advisories, or committed secrets. At TASK-007 inception GitHub had no `main` protection.
 - **Decision:** Use separate API-test, Semgrep CE, npm audit, and Gitleaks jobs on PRs to `main`, pushes to `main`, and manual dispatch. Pin GitHub actions by full commit SHA, Node via `.nvmrc`, Semgrep to 1.187.0 with local reviewed rules, and Gitleaks to a checksum-verified 8.30.1 archive. Block on all SAST findings/errors, npm High/Critical findings/errors, and detected secrets/errors. Give workflows only `contents: read`, disable persisted checkout credentials, and provide no secrets or AWS/OIDC permissions. Require the four checks through a future owner-approved `main` ruleset.
-- **Trade-off:** A small local SAST rule set is reproducible but misses many vulnerability classes; Python transitive dependencies for Semgrep are not hash locked. Gitleaks may miss unknown secret formats and full-history scanning may reveal historical findings. npm advisory data changes over time. Branch protection requires a manual settings action; before that, checks report but do not block merging. IaC scanning is deferred until Terraform exists.
+- **Trade-off:** A small local SAST rule set is reproducible but misses many vulnerability classes; Python transitive dependencies for Semgrep are not hash locked. Gitleaks may miss unknown secret formats and full-history scanning may reveal historical findings. npm advisory data changes over time. The owner subsequently enabled four required checks, verified in ADR-012. TASK-009 adds a fifth job pending owner configuration.
 - **Evidence:** [Pipeline design and gate evidence](security-pipeline.md), [workflows](../.github/workflows/ci.yml), [Semgrep rules](../security/semgrep-rules.yml), and [negative gate script](../scripts/validate-negative-gate.sh). PR #6's first CI and Security runs passed; run URLs and limits are recorded in the pipeline document. Branch protection remains unconfigured.
 
 ## ADR-012 — Keep diagnostics separate from gate success
 
 The public repository needs actionable evidence without retaining raw scanner logs. Use a standard-library Python wrapper, publish selected fields for seven days and keep the original failing exit even if publication succeeds. Omit snippets, HTTP bodies, credential matches and failure traces. This reduces debugging detail and requires local reproduction. Review test names and filenames for sensitive data. The owner enabled a strict four-check ruleset with zero approvals for a solo maintainer. [PR #7](security-pipeline.md#merge-enforcement) verifies the CI requirement.
 
+## ADR-013 — State and runtime boundaries
+
+Use local backend defaults for offline development. No real state is needed for mocks. Treat any state, backup, plan or JSON export as sensitive even with sensitive outputs. Use encrypted local storage outside Git with owner-only permissions. Ignore rules cover conventional names only. Never rely on them for arbitrary filenames or force-adds.
+
+After separate approval bootstrap a dedicated private S3 state bucket independently of the workload. Protect bootstrap state separately. Enable versioning, encryption, public access blocks, owner enforcement and TLS. Restrict ListBucket to the environment prefix, GetObject and PutObject to the state key, and GetObject, PutObject and DeleteObject to its .tflock file. No runtime access. Use [native S3 locking](https://developer.hashicorp.com/terraform/language/backend/s3) with use_lockfile enabled. No DynamoDB lock table. Confirm backup and recovery, then migrate under exclusive access and verify locking. For approved retirement first destroy and verify workloads, stop writers, preserve required recovery evidence securely, retire locks and all state versions and delete markers under separate authorization, then remove the bootstrap bucket last.
+
+A shared Lambda role may get, put and delete only documents/*, query one table and get, put and delete its items. No bucket listing, table scans, logging group creation or IAM mutation. Log stream creation and writes are confined to the precreated group. Restrict PassRole separately. The API must bind operations to the verified subject. Lifecycle aborts incomplete multipart uploads after one day. Complete objects need coordinated deletion to avoid dangling metadata. Nonempty buckets block automatic destruction.
+
+## ADR-014 — Synthetic storage exceptions
+
+The project owner should review each proposed exception by 2027-01-15 or before deployment, whichever comes first. No production acceptance implied. Inline skips apply only to the named resource. The gate compares the complete skipped rule/resource list with an explicit allowlist.
+
+| Rule | Resource | Rationale and compensating control | Residual risk |
+| --- | --- | --- | --- |
+| CKV_AWS_18 | documents bucket | Avoid a second logging bucket. Restrict access and plan redacted API audit logs. | Direct reads harder to investigate |
+| CKV2_AWS_62 | documents bucket | No event consumer. Require reconciliation before use. | Delayed orphan detection |
+| CKV_AWS_144 | documents bucket | Avoid regional duplicates. Regenerate synthetic fixtures. | Region loss |
+| CKV_AWS_145 | documents bucket | SSE-S3 and TLS avoid customer key administration. | No independent key revocation |
+| CKV_AWS_21 | documents bucket | Avoid retaining deleted test data. Recreate fixtures. | Overwrites irreversible |
+| CKV_AWS_28 | metadata table | Disposable data, rebuild from fixtures instead of continuous backup. | No point-in-time recovery |
+| CKV_AWS_119 | metadata table | AWS managed DynamoDB key and restricted table permissions. | Limited key policy control |
+| CKV_AWS_338 | API logs | Seven days minimizes exposure and retention costs. Review promptly. | Short investigation window |
+| CKV_AWS_158 | API logs | Default service encryption, restricted writers and planned redaction. | No customer key control |
+
 ## Open decisions
 
 | Question | Planning default | Resolve by |
 | --- | --- | --- |
 | HTTP API or REST API Gateway? | Compare authorization features and current cost | Week 3 |
-| DynamoDB capacity and Terraform state storage? | Compare cost/security; never commit state | Week 3 |
+| Approve backend and region? | Review ADR-013 and current costs before bootstrap | Before deployment |
 | GitHub visibility and CodeQL availability? | Confirm actual repository and plan support | Week 4 |
 | Delete order and failure recovery across metadata and object stores? | Specify idempotency, retry and orphan cleanup before cloud deployment | Week 3–5 |
 | Rate and total-document limits? | Limit test traffic now; set cloud controls after cost review | Week 3–5 |

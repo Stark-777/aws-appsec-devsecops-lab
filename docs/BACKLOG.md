@@ -1,6 +1,6 @@
 # Prioritized engineering backlog
 
-TASK-008 reporting is under review. See [progress](PROGRESS.md) and [pipeline evidence](security-pipeline.md).
+TASK-009 offline Terraform and security gates under review. No cloud approval.
 
 ## Completed tasks
 
@@ -11,6 +11,8 @@ TASK-008 reporting is under review. See [progress](PROGRESS.md) and [pipeline ev
 - Normalize accepted uppercase/mixed-case UUIDs before lookup and add owner/cross-user regressions. Preserve owner-scoped repository operations; verify 36 tests and the 42-probe collection locally. OpenAPI 0.1.2 and ADR-010 record the accepted behavior.
 - Verified four required checks and merge enforcement with disposable PR #7.
 
+- TASK-008 merged with seven-day reporting. TASK-009 introduces offline storage, IAM, mocked tests and Checkov. ADR-011 protection status corrected.
+
 ## Pending engineering tasks
 
 | Priority | Task | Dependency | Done when |
@@ -18,11 +20,7 @@ TASK-008 reporting is under review. See [progress](PROGRESS.md) and [pipeline ev
 | P0 | Reconcile user manual assessment results | User supplies actual observations | Record the four reported scenario outcomes as observed, with statuses/body evidence only if supplied; compare with independent results. |
 | P0 | Review route surface and public resource budgets | Local assessment | Decide HEAD/OPTIONS and path variants; define rate, total-count/bytes and pagination requirements before deployment. |
 | P0 | Record and remediate any later confirmed security findings | Reproduced assessment evidence | Reproduction, cause, fix and regression linked; no issue is invented from a hypothesis. |
-| P0 | Review sanitized reporting | TASK-008 | Inspect seven-day artifacts, warning policy, failure propagation and four negative gates. |
-| P0 | Add Terraform state/plan secret exclusions before IaC files | Before Terraform | State and plan artifacts cannot be staged accidentally. |
-| P0 | Design least-privilege Terraform, private S3 and data stores | Stable contract | Plan and IAM review; Checkov findings triaged; no apply. |
 | P0 | Prepare cost estimate, inventory, teardown and approval packet | Terraform plan | Current pricing and alerts verified for review. |
-| P0 | Add IaC scanning to security workflow | Terraform files exist | Checkov rules and gate reviewed; findings triaged without weakening existing four checks. |
 | P0 | Implement constrained GitHub OIDC deployment role | Approved Terraform and cloud gate | Trust and permission policies reviewed; no static key; deployment only after explicit approval. |
 | P1 | Run approved cloud integration and authenticated ZAP tests | Approved target | Authorization evidence, scoped report and cost check. |
 | P1 | Add security logging and incident exercise | Approved deployment | Correlated redacted events and runbook. |
@@ -30,4 +28,8 @@ TASK-008 reporting is under review. See [progress](PROGRESS.md) and [pipeline ev
 | Stretch | Add CodeQL, extra Semgrep rules, Trivy container scanning if Docker is used, and CycloneDX SBOM | Core CI stable | Each added tool answers a distinct question and has a maintained gate or documented report. |
 | Stretch | Add sharing/admin routes, CloudTrail data events, or cloud-hosted DAST | Core evidence and cost review | Authorization and cost impact documented before implementation. |
 
-Next after reporting review, prepare Terraform exclusions and offline design. Provisioning requires separate approval.
+## Follow-up
+
+- P0 review the ninth task's IAM and ADR-014 exceptions. Owner to decide whether to require Security / IaC after review.
+- P0 implement owner quotas, bounded pagination and throttling locally, then address JWT verification and cross-store recovery.
+- Maintenance from TASK-008 includes investigating the Low minimatch advisory, upgrading the deprecated upload-artifact runtime and adding advisory IDs to sanitized reports.
